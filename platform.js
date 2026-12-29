@@ -25,7 +25,7 @@
     out vec4 pixel;
     uniform vec2 res, view;
     uniform float t, openAmount, selected;
-    const float SIDE=1.34, HIGH=0.166;
+    const float SIDE=1.34, HIGH=0.182;
     const vec3 white=vec3(1);
     const vec3 blue=vec3(.39,.28,.96);
     const vec3 plum=vec3(.29,.12,.66);
@@ -95,10 +95,13 @@
       float flow=.7+.3*sin(t*1.9+seed*23.);
       float wire=grid(p,a,.0003);
       float mask=smoothstep(.075,.17,edge);
-      float intensity=mask*(.19*wire+.5*dots);
+      float intensity=mask*(.15*wire+.42*dots);
       color=mix(color,white,intensity);
       float lamp=mask*lit*flow;
-      color+=lamp*(.36*gauss(l,.063)+1.55*gauss(l,.018))*vec3(.8,1.,1.);
+      color+=lamp*(.29*gauss(l,.068)+1.40*gauss(l,.018))*vec3(.8,1.,1.);
+      // Moving pulses follow the etched routes, in object space.
+      float pulse=gauss(fract((p.x+p.y*.63)*.38-t*.18+layer*.21)-.5,.075);
+      color+=mask*wire*pulse*.31*ice;
       if(layer>1.5){
         float border=gauss(edge-.12,.005)+gauss(edge-.151,.002);
         color+=.26*border;
@@ -135,7 +138,8 @@
       top+=ice*(.31*gauss(inside-.047,.015)+.2*gauss(inside,.13));
       top=mix(top,env,.034+.11*pow(1.-facing,3.));
       top=etch(top,p.xz,layer,edge);
-      top+=.18*gauss(edge-.073,.008)+.095*gauss(edge-.055,.035);
+      top+=.25*gauss(edge-.073,.008)+.105*gauss(edge-.055,.035);
+      top+=.12*gauss(edge-.20,.008);
       top+=vec3(.095,.10,.12)*gauss(p.x+p.z*.8-.3,.2);
       // Edge absorption, chromatic splitting and narrow studio light bands.
       vec3 tint=mix(vec3(.35,.15,.87),vec3(.60,.54,1.),.5+.5*cos(p.x*3.1-p.z*3.9+layer*.6));
@@ -164,23 +168,42 @@
       c+=ice*.13*gauss(edge-.11,.07)*face;
       float selectedLayer=1.-smoothstep(.07,.96,abs(selected-layer));
       c=mix(c,mix(c,vec3(.88,.87,1.),.68),openAmount*(1.-selectedLayer));
-      c*=1.-openAmount*selectedLayer*vec3(.20,.24,.0);
+      c*=1.-openAmount*selectedLayer*vec3(.14,.20,.0);
+      c+=white*openAmount*selectedLayer*.16*gauss(edge-.07,.035);
       return c;
     }
-    vec4 bead(vec2 p,vec2 center,float size,float shade) {
-      vec2 q=(p-center)/size;
-      float r=dot(q,q);
-      if(r>1.)return vec4(0.);
-      vec3 n=vec3(q,sqrt(1.-r));
-      vec3 v=reflect(vec3(0,0,-1),n);
-      vec3 tint=mix(vec3(.38,.21,.9),vec3(.76,.80,1.),shade);
-      vec3 col=mix(tint,room(v)*vec3(.88,.83,1.),.56);
-      col*=.77+.27*n.y;
-      col+=.89*gauss(length(q-vec2(-.37,.46)),.23);
-      col+=ice*.46*gauss(length(q-vec2(.26,-.59)),.30);
-      col=mix(col,white,.78*pow(1.-n.z,2.));
-      col+=rose*.31*gauss(v.y+.11,.11);
-      return vec4(col,1.-smoothstep(.955,1.,r));
+    // True 3D particles travel around and between the plates, with occlusion.
+    void packet(inout vec4 f,inout float depth,vec3 origin,vec3 ray,vec3 center,float size,vec3 tint){
+      vec3 oc=origin-center;
+      float b=dot(oc,ray);
+      float discriminant=b*b-dot(oc,oc)+size*size;
+      if(discriminant<=0.)return;
+      float d=-b-sqrt(discriminant);
+      if(d<0.||d>=depth)return;
+      vec3 n=normalize(origin+ray*d-center);
+      vec3 env=room(reflect(ray,n));
+      vec3 L=normalize(vec3(-.6,.9,.7));
+      float fresnel=pow(1.-sat(dot(-ray,n)),2.5);
+      float highlight=pow(sat(dot(reflect(ray,n),L)),24.);
+      vec3 color=mix(tint,env*.88,.36)*(.69+.31*sat(dot(n,L)));
+      color+=white*(highlight*.72+fresnel*.28);
+      color+=ice*.20*gauss(n.y+.35,.22);
+      f=vec4(clamp(color,0.,1.),1.);
+      depth=d;
+    }
+    // A slim translucent data-transfer column, visible only in front of the glass.
+    void stream(inout vec4 f,float depth,vec3 origin,vec3 ray,vec2 position,float gap,float phase){
+      vec2 u=origin.xz-position;
+      float denominator=max(dot(ray.xz,ray.xz),.001);
+      float d=-dot(u,ray.xz)/denominator;
+      if(d<0.||d>=depth)return;
+      vec3 p=origin+ray*d;
+      float radial=length(p.xz-position);
+      float inRange=1.-smoothstep(gap*.95,gap+HIGH,abs(p.y));
+      float pulse=gauss(p.y/gap-(fract(t*.26+phase)*2.-1.),.24);
+      float strength=inRange*(gauss(radial,.018)*.55+gauss(radial,.057)*.16)*(.31+.69*pulse);
+      vec3 light=mix(vec3(.58,.42,1.),vec3(.65,.94,1.),pulse);
+      f=mix(f,vec4(light,1.),strength);
     }
     vec4 over(vec4 background,vec4 item){
       return mix(background,vec4(item.rgb,1.),item.a);
@@ -194,12 +217,15 @@
       vec3 cam=vec3(sin(a)*cos(b),sin(b),cos(a)*cos(b));
       vec3 right=vec3(cos(a),0.,-sin(a));
       vec3 up=cross(cam,right);
-      vec3 o=cam*6.+right*xy.x+up*xy.y;
-      vec3 ray=-cam+vec3(.00001);
+      // Slight perspective adds dimensional depth without losing the architectural silhouette.
+      vec3 offset=right*xy.x+up*xy.y;
+      vec3 o=cam*6.5+offset*.74;
+      vec3 ray=normalize(-cam+offset*.04+vec3(.00001));
       vec3 c=vec3(.945,.937,1.);
       float alpha=0.;
+      float depth=12.;
       // Evaluate back-most layers first to retain the glass overlaps.
-      float gap=.706+openAmount*.235;
+      float gap=.78+openAmount*.32;
       for(int i=0;i<3;i++){
         float level=float(i);
         vec3 start=o-vec3(0,(level-1.)*gap,0);
@@ -207,15 +233,33 @@
         if(d<0.)continue;
         vec3 p=start+ray*d;
         c=plate(p,ray,level,c,xy);
+        depth=min(depth,d);
         alpha=1.;
       }
       vec4 f=vec4(c,alpha);
-      float z=sin(t*.72+view.x), w=cos(t*.81);
-      f=over(f,bead(st,vec2(-1.72+.045*w,1.09+.063*z),.139,.58));
-      f=over(f,bead(st,vec2(1.48+.065*z,1.32+.073*w),.093,1.));
-      f=over(f,bead(st,vec2(1.96-.025*w,-.79+.05*z),.168,.14));
-      f=over(f,bead(st,vec2(-1.73+.071*z,-1.03-.044*w),.064,.29));
-      f=over(f,bead(st,vec2(2.07+.056*z,.47+.036*w),.046,.10));
+      // Three spatial transfer lanes and animated glass packets link the data tiers.
+      vec2 laneA=vec2(1.16,1.16);
+      vec2 laneB=vec2(-1.16,1.16);
+      vec2 laneC=vec2(1.16,-1.16);
+      stream(f,depth,o,ray,laneA,gap,.0);
+      stream(f,depth,o,ray,laneB,gap,.33);
+      stream(f,depth,o,ray,laneC,gap,.67);
+      for(int j=0;j<3;j++){
+        float k=float(j);
+        vec2 lane=j==0?laneA:(j==1?laneB:laneC);
+        float phase=fract(t*.28+k*.333);
+        float py=mix(-gap+.16,gap-.16,phase);
+        packet(f,depth,o,ray,vec3(lane.x,py,lane.y),.071,vec3(.56,.69,1.));
+      }
+      // Orbits are in world space rather than fixed on the screen. The stack
+      // correctly obscures particles passing behind it as the viewer rotates.
+      for(int j=0;j<5;j++){
+        float k=float(j);
+        float a=t*.22+k*1.256637;
+        float radius=1.91+.14*sin(k*2.7);
+        vec3 center=vec3(cos(a)*radius,.66*sin(a*.86+k*.8),sin(a)*radius);
+        packet(f,depth,o,ray,center,.066+.042*fract(k*.618),mix(lavender,ice,fract(k*.41)));
+      }
       pixel=vec4(clamp(f.rgb,0.,1.),f.a);
     }`;
   let painter;
@@ -253,8 +297,9 @@
     try{painter=compile()}catch(error){console.warn('Using CSS model.',error);painter=null}
     if(!painter)model.classList.remove('rendered');
   }
-  const home=[.676,.506];
+  const home=[.676,.56];
   let [az,el]=home, x=az,y=el,spread=0,layer=0,highlight=0,time=.1;
+  let hoverX=0,hoverY=0,hx=0,hy=0;
   let dragging=null, paused=reduced.matches, inView=true, frame=0,last=0;
   let quality=1, warmup=0, slowFrames=0;
   function resize(){
@@ -281,17 +326,19 @@
     const k=reduced.matches?1:1-Math.exp(-dt*(dragging?22:9));
     x+=(az-x)*k; y+=(el-y)*k; spread+=(amount-spread)*k;
     highlight+=(layer-highlight)*k;
-    const angle=x+.095*Math.sin(time*.54),tilt=y+.019*Math.cos(time*.69);
+    const parallax=animate&&!reduced.matches;
+    hx+=((parallax?hoverX:0)-hx)*k;hy+=((parallax?hoverY:0)-hy)*k;
+    const angle=x+.15*Math.sin(time*.54)+hx,tilt=y+.035*Math.cos(time*.69)+hy;
     if(painter) painter(angle,tilt,time,spread,highlight);
     else{
       model.style.setProperty('--turn',-angle+'rad');
       model.style.setProperty('--tilt',(Math.PI/2-tilt)+'rad');
-      model.style.setProperty('--gap',(1+spread*.32).toString());
+      model.style.setProperty('--gap',(1+spread*.42).toString());
     }
     if(animate&&painter&&warmup++<95&&elapsed>54&&elapsed<170&&++slowFrames>12&&quality>.64){
       quality*=.76;slowFrames=0;resize();
     }
-    if(animate||Math.abs(x-az)+Math.abs(y-el)+Math.abs(spread-amount)+Math.abs(layer-highlight)>.0005)wake();
+    if(animate||Math.abs(x-az)+Math.abs(y-el)+Math.abs(spread-amount)+Math.abs(layer-highlight)+(!parallax?Math.abs(hx)+Math.abs(hy):0)>.0005)wake();
   }
   function setMotion(value){
     paused=value;
@@ -330,11 +377,18 @@
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove',e=>{
+    if(!dragging&&e.pointerType==='mouse'&&!paused&&!reduced.matches){
+      const rect=canvas.getBoundingClientRect();
+      hoverX=((e.clientX-rect.left)/rect.width-.5)*.24;
+      hoverY=((e.clientY-rect.top)/rect.height-.5)*-.13;
+      wake();
+    }
     if(dragging?.id!==e.pointerId)return;
     az=dragging.a+(e.clientX-dragging.x)*5/canvas.clientWidth;
     el=clamp(dragging.b+(e.clientY-dragging.y)*1.8/canvas.clientHeight,.24,.92);
     wake();
   });
+  canvas.addEventListener('pointerleave',()=>{hoverX=hoverY=0;wake()});
   canvas.addEventListener('lostpointercapture',()=>{dragging=null;wake()});
   canvas.addEventListener('keydown',e=>{
     switch(e.key){
@@ -347,7 +401,9 @@
     }
     e.preventDefault();wake();
   });
-  canvas.addEventListener('dblclick',()=>{[az,el]=home;wake()});
+  function resetView(){[az,el]=home;hoverX=hoverY=hx=hy=0;wake()}
+  model.querySelector('.reset-view').onclick=resetView;
+  canvas.addEventListener('dblclick',resetView);
   canvas.addEventListener('webglcontextlost',event=>{
     event.preventDefault();painter=null;model.classList.remove('rendered');wake();
   });
