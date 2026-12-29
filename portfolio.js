@@ -4,6 +4,16 @@
   const all = (selector, root=document) => [...root.querySelectorAll(selector)];
   const projects = [
     {
+      client: 'Comprehensive Rehab Consultants (CRC) · United States',
+      title: 'One lakehouse for healthcare reporting',
+      text: 'I brought clinical records, billing and payroll into Databricks and Power BI, cutting infrastructure costs by over 80%.',
+      result: 'Infrastructure costs fell by over 80% and processing time fell by 90%. Routine reporting no longer needed manual intervention.',
+      challenge: 'Separate tools handled clinical, billing and operational data. Maintaining overlapping systems made reporting costly and left staff with manual work.',
+      work: 'I consolidated the workflows into Databricks and Power BI. Metadata-driven PySpark pipelines landed source records in Databricks Volumes. I applied quality checks and built dimensional data marts to give reports consistent definitions.',
+      tools: 'Databricks · PySpark · Power BI · Kimball modeling · Data quality',
+      featured: true, filter: 'analytics', colors:['#e2f6f5','#118b93','#59d9d2'],art:'merge'
+    },
+    {
       client: 'Almajdouie Motors · Saudi Arabia',
       title: 'Moving Oracle BI to Microsoft Fabric',
       text: 'I led the migration from separate Oracle BI reports to a shared analytics platform for an automotive group.',
@@ -22,16 +32,6 @@
       work: 'At Addo AI, I led the rewrite in Spark SQL, checked data lineage and compared the new outputs with HANA. We used Delta Lake and Unity Catalog to govern the data and streamed incremental changes instead of waiting for the whole workflow.',
       tools: 'Azure Databricks · SAP HANA · Spark SQL · Delta Lake · Unity Catalog',
       filter: 'migration', colors:['#e0f4ff','#2771ce','#70c6ff'],art:'wave'
-    },
-    {
-      client: 'Comprehensive Rehab Consultants · United States',
-      title: 'One lakehouse for healthcare reporting',
-      text: 'I brought clinical records, billing and payroll into Databricks and Power BI, cutting infrastructure costs by over 80%.',
-      result: 'Infrastructure costs fell by over 80% and processing time fell by 90%. Routine reporting no longer needed manual intervention.',
-      challenge: 'Separate tools handled clinical, billing and operational data. Maintaining overlapping systems made reporting costly and left staff with manual work.',
-      work: 'I consolidated the workflows into Databricks and Power BI. Metadata-driven PySpark pipelines landed source records in Databricks Volumes. I applied quality checks and built dimensional data marts to give reports consistent definitions.',
-      tools: 'Databricks · PySpark · Power BI · Kimball modeling · Data quality',
-      filter: 'analytics', colors:['#e2f6f5','#118b93','#59d9d2'],art:'merge'
     },
     {
       client: 'Fragrance manufacturer · United Arab Emirates',
@@ -117,10 +117,10 @@
   next.onclick=()=>show(filtered[(current+1)%filtered.length]);
   const cards=projects.map(p=>{
     const button=document.createElement('button');
-    button.className='project';
+    button.className='project'+(p.featured?' featured-project':'');
     button.setAttribute('aria-haspopup','dialog');
     button.setAttribute('aria-label','View project: '+p.title);
-    button.innerHTML=illustration(p)+`<span class="project-body"><span class="client">${p.client}</span>
+    button.innerHTML=illustration(p)+`<span class="project-body"><span class="client">${p.featured?'<span class="featured-label">Featured case study</span>':''}${p.client}</span>
       <span class="project-title">${p.title}</span><span class="project-text">${p.text}</span>
       <span class="project-view">${p.url?'Explore project':'View case study'}<svg aria-hidden="true"><use href="#plus"/></svg></span></span>`;
     button.onclick=()=>show(p);

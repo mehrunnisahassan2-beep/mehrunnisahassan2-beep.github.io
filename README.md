@@ -4,11 +4,19 @@
 
 [![Mehr un Nisa Khalid, data architecture and engineering portfolio](portfolio-cover.jpg)](https://mehrunnisahassan2-beep.github.io/)
 
-[Explore the interactive portfolio](https://mehrunnisahassan2-beep.github.io/) · [View my CV](https://mehrunnisahassan2-beep.github.io/Mehr-un-Nisa-Khalid-CV.pdf) · [Connect on LinkedIn](https://www.linkedin.com/in/mehr-un-nisa-khalid-9a1aa4125/)
+[Explore the interactive portfolio](https://mehrunnisahassan2-beep.github.io/) · [View my CV](https://mehrunnisahassan2-beep.github.io/Mehr-un-Nisa-Khalid-CV.pdf) · [Discuss a project by email](mailto:mehrunnisahassan2@gmail.com?subject=Project%20inquiry) · [Connect on LinkedIn](https://www.linkedin.com/in/mehr-un-nisa-khalid-9a1aa4125/)
 
-I lead cloud migrations and build data platforms with Azure, Databricks and Microsoft Fabric. I work with engineers and business teams to agree on the numbers a report should show, then build the pipelines and models behind it.
+I help businesses automate reporting, connect fragmented systems and reduce cloud data costs. I build reliable data platforms with Azure, Databricks and Microsoft Fabric.
+
+## Consulting services
+
+- Reporting automation — reliable, automated dashboards and reporting pipelines.
+- Data platform modernization — integrated, governed lakehouse architecture and legacy migration.
+- AI-enabled workflow automation — Claude Code, MCP and Microsoft Fabric, with testing and human review.
 
 ## Selected work
+
+- **Comprehensive Rehab Consultants (CRC)** · Consolidated clinical, billing and payroll data in Databricks and Power BI; infrastructure costs fell by over 80% and processing time by 90%.
 
 - **Automotive** · Led Almajdouie Motors’ migration from Oracle BI to Microsoft Fabric, from ingestion to Power BI semantic models.
 - **Healthcare** · Led a 15-person team through an SAP HANA migration. Critical reporting time fell from six hours to under ten minutes.
