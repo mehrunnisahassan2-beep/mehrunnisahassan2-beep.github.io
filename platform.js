@@ -342,6 +342,7 @@
   }
   function setMotion(value){
     paused=value;
+    model.classList.toggle('motion-paused',paused);
     const title=paused?'Play motion':'Pause motion';
     pause.setAttribute('aria-label',title);
     pause.title=title;

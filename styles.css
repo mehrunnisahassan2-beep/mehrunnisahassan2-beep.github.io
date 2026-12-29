@@ -81,7 +81,7 @@ background:radial-gradient(ellipse at 50% 50%,#6645d759, #9280eb44 43%,transpare
 .fallback div{width:51%;aspect-ratio:1;transform-style:preserve-3d;transform:rotateX(var(--tilt,61deg)) rotateZ(var(--turn,-37deg))}
 .fallback i{position:absolute;inset:0;border-radius:12%;border:3px solid white;background:repeating-linear-gradient(90deg,transparent 0 9.5%,#fff6 9.7% 10%),repeating-linear-gradient(0deg,transparent 0 9.5%,#fff6 9.7% 10%),linear-gradient(135deg,#d9faffd6,#9266f6ca 50%,#fff9,#a179f6c2);box-shadow:inset 0 0 20px #fff,0 0 0 2px #a88dfb, -6px 8px #9982f6,-11px 16px #7252d6,-14px 19px #edebff, -17px 22px #8863d3,-32px 38px 35px #6143b44f}
 .fallback i:first-child{transform:translateZ(calc(-8vw * var(--gap,1)))}
-.fallback i:last-child{transform:translateZ(calc(8vw * var(--gap,1)))}
+.fallback i:nth-child(3){transform:translateZ(calc(8vw * var(--gap,1)))}
 .model-controls{position:absolute;bottom:.5%;left:50%;transform:translateX(-50%);gap:18px;font-size:.88rem;color:#65627c;letter-spacing:-.01em;white-space:nowrap}
 .model-controls>*{gap:7px;min-height:38px;position:relative}
 .model-controls button{transition:color .25s,background .25s}
@@ -94,7 +94,7 @@ background:radial-gradient(ellipse at 50% 50%,#6645d759, #9280eb44 43%,transpare
 .layer-panel:not([hidden]){animation:appear .32s ease-out}
 .model:has(.layer-panel:not([hidden])) .fallback i{opacity:.48}
 .model:has(.layer-panel:not([hidden])) .glass-shadow{opacity:.25}
-.model[data-layer="0"] .fallback i:first-child,.model[data-layer="1"] .fallback i:nth-child(2),.model[data-layer="2"] .fallback i:last-child{opacity:1!important}
+.model[data-layer="0"] .fallback i:first-child,.model[data-layer="1"] .fallback i:nth-child(2),.model[data-layer="2"] .fallback i:nth-child(3){opacity:1!important}
 .layer-tabs{gap:5px}
 .layer-tabs button:not(.close),.filters button{font-size:.92rem;padding:10px 15px;letter-spacing:-.014em;font-weight:500;border-radius:50px;color:#565371;transition:all .22s}
 .layer-tabs button[aria-pressed=true],.filters button[aria-pressed=true]{color:white;background:var(--ink)}
@@ -262,7 +262,7 @@ dialog[open]{animation:appear .36s ease-out}
  .line{display:block}.filters{margin-top:28px}
  .layer-panel{bottom:0}
  .fallback i:first-child{transform:translateZ(calc(-12vw * var(--gap,1)))}
- .fallback i:last-child{transform:translateZ(calc(12vw * var(--gap,1)))}
+ .fallback i:nth-child(3){transform:translateZ(calc(12vw * var(--gap,1)))}
 }
 @media(max-width:570px){
  :root{--wrap:89%;--header:67px}
@@ -396,3 +396,29 @@ footer#contact .footline{margin-top:clamp(54px,7vw,100px)}
 .fallback i{background:repeating-linear-gradient(90deg,transparent 0 9.5%,#fff5 9.7% 10%),repeating-linear-gradient(0deg,transparent 0 9.5%,#fff5 9.7% 10%),linear-gradient(135deg,#d9faffd6,#9266f6ca 50%,#fff9,#a179f6c2);box-shadow:inset 0 0 20px #fff,0 0 0 2px #a88dfb,-6px 8px #9982f6,-11px 16px #7252d6,-14px 19px #edebff,-17px 22px #8863d3,-32px 38px 35px #6143b44f}
 @media(max-width:570px){footer#contact{padding-top:62px}footer#contact h2{font-size:clamp(2.7rem,10vw,3.8rem)}footer#contact .actions{gap:10px}footer#contact .button{width:min(100%,260px);min-width:0}footer#contact .footline{margin-top:58px}.model-controls{gap:7px}.model-controls .reset-view{padding-inline:7px;font-size:.8rem}.model-controls .drag svg{display:none}.inspect:before{margin-right:1px}}
 @media(max-width:346px){.model-controls{gap:6px}.model-controls .reset-view{padding-inline:4px}.model-controls .drag{font-size:.72rem}.model-controls .motion{width:32px;height:32px}}
+
+/* Spatial CSS fallback: real transformed depth, flowing luminous data beads and
+   transfer rails, with synchronized motion preferences on non-WebGL devices. */
+.fallback{--tier-offset:8vw}
+.fallback i:first-child{transform:translateZ(calc(-1 * var(--tier-offset) * var(--gap,1)))}
+.fallback i:nth-child(3){transform:translateZ(calc(var(--tier-offset) * var(--gap,1)))}
+.data-rail,.data-packet{position:absolute;display:block;pointer-events:none}
+.data-rail{width:3px;height:calc(var(--tier-offset)*2*var(--gap,1));border-radius:8px;transform:translate(-50%,-50%) rotateX(90deg);background:linear-gradient(180deg,#b3e8ff40,#a7dcffbf 35%,#b49cff 52%,#a7dcffbf 70%,#b3e8ff40);box-shadow:0 0 7px #c5b6ffab;opacity:.72}
+.lane-a{left:10%;top:10%}
+.lane-b{left:90%;top:10%}
+.lane-c{left:90%;top:90%}
+.data-packet{width:clamp(7px,1.05vw,16px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 26%,#fff 2%,#c4f6ff 20%,#b2a1ff 49%,#6843e3 78%,#a599ff 93%);box-shadow:0 0 5px #fff,0 0 12px #9f8bff9e;transform:translate3d(-50%,-50%,0) rotateZ(calc(-1 * var(--turn,-37deg))) rotateX(calc(-1 * var(--tilt,61deg)));animation:packet-rise 5s linear infinite}
+.data-packet.lane-b{animation-delay:-1.67s}
+.data-packet.lane-c{animation-delay:-3.33s}
+.data-packet.perimeter{width:clamp(9px,1.3vw,19px);animation:packet-float 5.2s ease-in-out infinite alternate}
+.data-packet.p1{left:-7%;top:63%;animation-delay:-1.3s}
+.data-packet.p2{left:107%;top:32%;animation-delay:-3.7s}
+@keyframes packet-rise{
+  0%{opacity:0;transform:translate3d(-50%,-50%,calc(-1 * var(--tier-offset)*var(--gap,1))) rotateZ(calc(-1 * var(--turn,-37deg))) rotateX(calc(-1 * var(--tilt,61deg)))}
+  12%,88%{opacity:1}
+  100%{opacity:0;transform:translate3d(-50%,-50%,calc(var(--tier-offset)*var(--gap,1))) rotateZ(calc(-1 * var(--turn,-37deg))) rotateX(calc(-1 * var(--tilt,61deg)))}
+}
+@keyframes packet-float{from{transform:translate3d(-50%,-50%,calc(-.34 * var(--tier-offset))) rotateZ(calc(-1 * var(--turn,-37deg))) rotateX(calc(-1 * var(--tilt,61deg)))}to{transform:translate3d(-50%,-50%,calc(.65 * var(--tier-offset))) rotateZ(calc(-1 * var(--turn,-37deg))) rotateX(calc(-1 * var(--tilt,61deg)))}}
+.model.motion-paused .data-packet,.model:has(.layer-panel:not([hidden])) .data-packet{animation-play-state:paused}
+@media(max-width:860px){.fallback{--tier-offset:12vw}.data-packet{width:clamp(6px,1.75vw,12px)}.data-packet.perimeter{width:clamp(8px,2.1vw,14px)}}
+@media(prefers-reduced-motion:reduce){.data-packet{animation:none!important}}
